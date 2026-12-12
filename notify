@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+
+EMAIL="receiver@email.com"
+
+if [ "$#" -eq 0 ]; then
+    echo "Usage: notify <command> [arguments...]"
+    exit 1
+fi
+
+START=$(date +%s)
+START_TIME=$(date)
+HOST=$(hostname)
+WORKDIR=$(pwd)
+
+# Execute the computational job
+"$@"
+STATUS=$?
+
+END=$(date +%s)
+ELAPSED=$((END - START))
+
+HOURS=$((ELAPSED / 3600))
+MINUTES=$((ELAPSED % 3600 / 60))
+SECONDS=$((ELAPSED % 60))
+
+RUNTIME=$(printf '%02d:%02d:%02d' \
+    "$HOURS" "$MINUTES" "$SECONDS")
+
+if [ "$STATUS" -eq 0 ]; then
+    RESULT="SUCCESS"
+else
+    RESULT="FAILED"
+fi
+
+# Send email notification
+msmtp "$EMAIL" <<EOF
+To: $EMAIL
+Subject: [$HOST] Job $RESULT - ${1##*/}
+
+Status:      $RESULT
+Command:     $*
+Exit code:   $STATUS
+Hostname:    $HOST
+Directory:   $WORKDIR
+Start time:  $START_TIME
+End time:    $(date)
+Runtime:     $RUNTIME
+EOF
+
+MAIL_STATUS=$?
+
+if [ "$MAIL_STATUS" -ne 0 ]; then
+    echo "Warning: Email notification failed." >&2
+fi
+
+exit "$STATUS"
+
