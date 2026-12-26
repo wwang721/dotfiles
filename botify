@@ -30,21 +30,24 @@ RUNTIME=$(printf '%02d:%02d:%02d' \
 
 if [ "$STATUS" -eq 0 ]; then
     RESULT="SUCCESS"
+    COLOR="green"
 else
     RESULT="FAILED"
+    COLOR="red"
 fi
 
 # Construct notification message
+TITLE="[$HOST] Job $RESULT - ${1##*/}"
+
 MESSAGE=$(cat <<EOF
-[$HOST] Job $RESULT - ${1##*/}
-Status:      $RESULT
-Command:     $*
-Exit code:   $STATUS
-Hostname:    $HOST
-Directory:   $WORKDIR
-Start time:  $START_TIME
-End time:    $END_TIME
-Runtime:     $RUNTIME
+**Status:** $RESULT
+**Command:** $*
+**Exit code:** $STATUS
+**Hostname:** $HOST
+**Directory:** $WORKDIR
+**Start time:** $START_TIME
+**End time:** $END_TIME
+**Runtime:** $RUNTIME
 EOF
 )
 
@@ -56,19 +59,41 @@ SIGN=$(printf '' | openssl dgst -sha256 \
     -binary | openssl base64 -A)
 
 # Escape special characters for JSON
-MESSAGE=${MESSAGE//\\/\\\\}
-MESSAGE=${MESSAGE//\"/\\\"}
-MESSAGE=${MESSAGE//$'\n'/\\n}
-MESSAGE=${MESSAGE//$'\r'/\\r}
-MESSAGE=${MESSAGE//$'\t'/\\t}
+json_escape() {
+    local TEXT="$1"
+    TEXT=${TEXT//\\/\\\\}
+    TEXT=${TEXT//\"/\\\"}
+    TEXT=${TEXT//$'\n'/\\n}
+    TEXT=${TEXT//$'\r'/\\r}
+    TEXT=${TEXT//$'\t'/\\t}
+    printf '%s' "$TEXT"
+}
+
+TITLE=$(json_escape "$TITLE")
+MESSAGE=$(json_escape "$MESSAGE")
 
 # Construct JSON payload
 PAYLOAD="{
     \"timestamp\": \"$TIMESTAMP\",
     \"sign\": \"$SIGN\",
-    \"msg_type\": \"text\",
-    \"content\": {
-        \"text\": \"$MESSAGE\"
+    \"msg_type\": \"interactive\",
+    \"card\": {
+        \"header\": {
+            \"template\": \"$COLOR\",
+            \"title\": {
+                \"tag\": \"plain_text\",
+                \"content\": \"$TITLE\"
+            }
+        },
+        \"elements\": [
+            {
+                \"tag\": \"div\",
+                \"text\": {
+                    \"tag\": \"lark_md\",
+                    \"content\": \"$MESSAGE\"
+                }
+            }
+        ]
     }
 }"
 
