@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
-WEBHOOK="Your webhook URL"
-SECRET="Your signing secret"
+WEBHOOK="YOUR_WEBHOOK_URL"
+SECRET="YOUR_SIGNING_SECRET"
 
 if [ "$#" -eq 0 ]; then
     echo "Usage: botify <command> [arguments...]"
